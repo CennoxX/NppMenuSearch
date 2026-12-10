@@ -529,7 +529,7 @@ namespace NppMenuSearch.Forms
 
         private void ToolbarSearchForm_SizeChanged(object sender, EventArgs e)
         {
-            if (Visible)
+            if (Visible && !FixedWidth)
                 Main.PreferredToolbarWidth = Width;
         }
 
