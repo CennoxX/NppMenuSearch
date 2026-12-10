@@ -1,0 +1,42 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [x64, x86]
+        configuration: [Release, Debug]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: microsoft/setup-msbuild@v3
+
+      - uses: NuGet/setup-nuget@v4
+
+      - name: Restore packages
+        run: |
+          nuget restore NppMenuSearch\packages.config -PackagesDirectory packages
+          # .NET Framework 4.0 targeting pack is not installed on the runner
+          nuget install Microsoft.NETFramework.ReferenceAssemblies.net40 -Version 1.0.3 -OutputDirectory packages
+
+      - name: Build
+        run: >
+          msbuild NppMenuSearch.sln /m
+          /p:Configuration=${{ matrix.configuration }}
+          /p:Platform=${{ matrix.platform }}
+          /p:TargetFrameworkRootPath="${{ github.workspace }}\packages\Microsoft.NETFramework.ReferenceAssemblies.net40.1.0.3\build"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: NppMenuSearch_${{ matrix.platform }}_${{ matrix.configuration }}
+          path: |
+            NppMenuSearch/bin/${{ matrix.platform }}/${{ matrix.configuration }}/NppMenuSearch.dll
+            NppMenuSearch/bin/${{ matrix.platform }}/${{ matrix.configuration }}/NppMenuSearch.dll.*.xml
